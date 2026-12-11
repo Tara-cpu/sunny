@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小太陽的像素彩虹草地</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #9cd9f7;
+      font-family: "Courier New", Courier, monospace, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+    canvas {
+      display: block; width: 100vw; height: 100vh;
+      cursor: pointer; image-rendering: pixelated; image-rendering: crisp-edges;
+    }
+    .header-whisper {
+      position: fixed; top: 18px; left: 22px; pointer-events: none; z-index: 10; color: #fff8e0;
+      text-shadow: 2px 2px 0 #2a1e12, -2px -2px 0 #2a1e12, 2px -2px 0 #2a1e12, -2px 2px 0 #2a1e12;
+    }
+    .header-whisper h1 { font-size: 1.45rem; letter-spacing: 0.04em; }
+    .header-whisper p { margin-top: 5px; font-size: 0.85rem; color: #ffeba3; }
+
+    .top-right {
+      position: fixed; top: 18px; right: 22px; z-index: 20; display: flex; gap: 8px;
+    }
+    .pixel-btn {
+      background: #eed8a1; border: 3px solid #2a1e12; border-radius: 4px; padding: 6px 12px;
+      font-size: 0.85rem; font-weight: bold; color: #2a1e12; cursor: pointer;
+      box-shadow: inset -2px -2px 0 #b6934c, inset 2px 2px 0 #fffdf0, 2px 3px 0 rgba(0,0,0,0.2);
+    }
+    .pixel-btn:active { transform: translate(1px, 2px); }
+
+    .dock {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; gap: 8px; padding: 8px 12px; background: #e6c885; border: 4px solid #2a1e12;
+      border-radius: 6px; flex-wrap: wrap; justify-content: center; max-width: 95vw;
+      box-shadow: inset -3px -3px 0 #9e7a33, inset 3px 3px 0 #fff7dc, 0 6px 16px rgba(0,0,0,0.25);
+    }
+    .dock button {
+      border: 3px solid #2a1e12; background: #fff8e3; color: #2a1e12; padding: 8px 13px;
+      font-size: 0.88rem; font-weight: bold; cursor: pointer; border-radius: 3px;
+      box-shadow: inset -2px -2px 0 #d6ba75, inset 2px 2px 0 #ffffff;
+    }
+    .dock button:active { transform: translate(1px, 2px); }
+
+    .floating-whisper {
+      position: fixed; top: 82px; left: 22px; max-width: 290px;
+      background: #fffdf5; border: 3px solid #2a1e12; padding: 8px 12px;
+      border-radius: 4px; font-size: 0.82rem; color: #2a1e12;
+      box-shadow: 2px 3px 0 rgba(0,0,0,0.2); display: none; z-index: 10; pointer-events: none;
+    }
+    .floating-whisper.show { display: block; }
+
+    .note-modal {
+      position: fixed; inset: 0; background: rgba(30,24,18,0.45); display: none;
+      align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .note-modal.open { display: flex; }
+    .note-card {
+      background: #fffdf5; border: 4px solid #2a1e12; border-radius: 8px; padding: 20px;
+      width: 100%; max-width: 380px; color: #2a1e12;
+      box-shadow: inset -3px -3px 0 #dcd0b7, inset 3px 3px 0 #ffffff, 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .note-card h2 { font-size: 1.15rem; margin-bottom: 4px; }
+    .note-card .sub { font-size: 0.82rem; color: #725d48; margin-bottom: 10px; }
+    .note-card textarea {
+      width: 100%; height: 80px; border: 3px solid #2a1e12; border-radius: 4px;
+      padding: 10px; font-size: 0.92rem; font-family: inherit; resize: none; outline: none;
+    }
+    .note-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .btn-cancel { background: #e0d5c1; border: 3px solid #2a1e12; padding: 6px 14px; font-weight: bold; cursor: pointer; }
+    .btn-save { background: #f2b857; border: 3px solid #2a1e12; padding: 6px 14px; font-weight: bold; cursor: pointer; }
+    .saved-notes {
+      margin-top: 12px; max-height: 120px; overflow-y: auto; border-top: 2px dashed #2a1e12; padding-top: 8px;
+    }
+    .saved-note-item {
+      background: #f4edd9; border: 2px solid #2a1e12; padding: 6px 10px; margin-bottom: 6px;
+      border-radius: 4px; font-size: 0.82rem; line-height: 1.4;
+    }
+    .saved-note-date { font-size: 0.7rem; color: #8c7158; margin-top: 2px; }
+
+    @media (max-width: 600px) {
+      .header-whisper h1 { font-size: 1.15rem; }
+      .dock { bottom: 12px; padding: 6px 8px; gap: 6px; }
+      .dock button { padding: 6px 10px; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header-whisper">
+    <h1>☀️ 小太陽的彩虹草地</h1>
+    <p id="hintText">點點草地叫牠跑過來，或輕輕摸摸牠</p>
+  </div>
+
+  <div class="top-right">
+    <label class="pixel-btn" for="pick">🖼️ 換圖</label>
+    <input type="file" id="pick" accept="image/*" style="display:none" />
+    <button class="pixel-btn" id="soundBtn">🔔 鈴鐺聲：開</button>
+  </div>
+
+  <div class="floating-whisper" id="floatingWhisper"></div>
+  <canvas id="c"></canvas>
+
+  <div class="dock">
+    <button id="btnCorn">🌽 丟黃色玉米</button>
+    <button id="btnRoll">🐾 翻肚肚打滾</button>
+    <button id="btnSniff">🌼 搖頭撒嬌</button>
+    <button id="btnNote">💌 留一句話</button>
+  </div>
+
+  <div class="note-modal" id="noteModal">
+    <div class="note-card">
+      <h2>寫給小太陽的悄悄話</h2>
+      <p class="sub">想念牠的時候，隨時在這裡說說話</p>
+      <textarea id="noteInput" placeholder="今天天氣很好，想起你以前在陽光下翻肚肚的樣子..."></textarea>
+      <div class="note-actions">
+        <button class="btn-cancel" id="closeModal">先這樣</button>
+        <button class="btn-save" id="saveNote">放在草地上</button>
+      </div>
+      <div class="saved-notes" id="savedNotesList"></div>
+    </div>
+  </div>
+
+  <script>
+    // 10格精靈圖設定：5 欄 × 2 列（第一排第 2~5 格為走路循環）
+    const COLS = 5;
+    const ROWS = 2;
+    const WALK_COLS = [1, 2, 3, 4];
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = window.innerWidth;
+    let h = canvas.height = window.innerHeight;
+
+    let flowers = [];
+    function buildFlowers() {
+      const hz = h * 0.56;
+      const palette = [
+        { petal: '#fffdf7', center: '#ffd147' },
+        { petal: '#ffd6e4', center: '#ff8fab' },
+        { petal: '#fff4b8', center: '#f59f00' }
+      ];
+      flowers = [];
+      const count = Math.max(18, Math.floor((w * (h - hz)) / 14000));
+      for (let i = 0; i < count; i++) {
+        const p = palette[i % palette.length];
+        flowers.push({
+          x: 35 + ((i * 97 + 41) % Math.max(80, w - 70)),
+          y: hz + 18 + ((i * 53 + 19) % Math.max(40, h - hz - 85)),
+          petal: p.petal,
+          center: p.center,
+          phase: i * 0.8
+        });
+      }
+    }
+    buildFlowers();
+
+    window.addEventListener('resize', function() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      ctx.imageSmoothingEnabled = false;
+      buildFlowers();
+    });
+    ctx.imageSmoothingEnabled = false;
+
+    let img = null;
+    try {
+      const cached = localStorage.getItem('sunshine_5x2_img');
+      if (cached) {
+        const i = new Image();
+        i.onload = function() { img = i; };
+        i.src = cached;
+      }
+    } catch (e) {}
+
+    document.getElementById('pick').addEventListener('change', function(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = function(ev) {
+        const i = new Image();
+        i.onload = function() {
+          img = i;
+          try { localStorage.setItem('sunshine_5x2_img', ev.target.result); } catch (err) {}
+        };
+        i.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
+
+    let soundOn = true;
+    let audioCtx = null;
+    function playBell(freq) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.04, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.5);
+      } catch (e) {}
+    }
+
+    document.getElementById('soundBtn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔔 鈴鐺聲：開' : '🔕 鈴鐺聲：關';
+    });
+
+    let x = w * 0.5;
+    let y = h * 0.72;
+    let tx = w * 0.5;
+    let ty = h * 0.72;
+    let dir = 1;
+    let state = 'idle';
+    let timer = 120;
+    let walkIdx = 0;
+    let frameTick = 0;
+    let corn = null;
+    let hearts = [];
+
+    const birds = [
+      { x: w * 0.18, y: h * 0.16, speed: 0.45, wingPhase: 0.0, scale: 1 },
+      { x: w * 0.26, y: h * 0.21, speed: 0.42, wingPhase: 1.4, scale: 0.85 },
+      { x: w * 0.74, y: h * 0.14, speed: -0.38, wingPhase: 2.6, scale: 0.9 }
+    ];
+
+    function addHearts(hx, hy, n) {
+      for (let i = 0; i < n; i++) {
+        hearts.push({
+          x: hx + (Math.random() - 0.5) * 30,
+          y: hy - 10,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: -0.8 - Math.random() * 0.5,
+          life: 1
+        });
+      }
+    }
+
+    function pickSpot() {
+      const hz = h * 0.56;
+      tx = 80 + Math.random() * Math.max(80, w - 160);
+      ty = hz + 20 + Math.random() * Math.max(40, h - hz - 100);
+    }
+
+    function drawPuffyCloud(cx, cy, radiusX) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.beginPath();
+      ctx.arc(cx - radiusX * 0.45, cy, radiusX * 0.42, 0, Math.PI * 2);
+      ctx.arc(cx, cy - radiusX * 0.18, radiusX * 0.55, 0, Math.PI * 2);
+      ctx.arc(cx + radiusX * 0.45, cy, radiusX * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPrettyRainbow(hz) {
+      const bands = [
+        { color: 'rgba(255, 107, 129, 0.78)', rX: w * 0.46, rY: h * 0.38 },
+        { color: 'rgba(255, 169, 77, 0.78)',  rX: w * 0.442, rY: h * 0.362 },
+        { color: 'rgba(255, 212, 59, 0.80)',  rX: w * 0.424, rY: h * 0.344 },
+        { color: 'rgba(105, 219, 124, 0.78)', rX: w * 0.406, rY: h * 0.326 },
+        { color: 'rgba(116, 192, 252, 0.80)', rX: w * 0.388, rY: h * 0.308 },
+        { color: 'rgba(177, 151, 252, 0.78)', rX: w * 0.370, rY: h * 0.290 }
+      ];
+
+      ctx.save();
+      for (let i = 0; i < bands.length; i++) {
+        const b = bands[i];
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = Math.max(8, Math.min(w, h) * 0.018);
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, hz + 4, Math.max(30, b.rX), Math.max(30, b.rY), 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 彩虹兩端接在蓬鬆雲朵上
+      drawPuffyCloud(w * 0.5 - Math.max(30, w * 0.41), hz - 4, Math.max(24, w * 0.055));
+      drawPuffyCloud(w * 0.5 + Math.max(30, w * 0.41), hz - 4, Math.max(24, w * 0.055));
+    }
+
+    function drawBirds(time) {
+      const t = time || 0;
+      const hz = h * 0.56;
+      for (let i = 0; i < birds.length; i++) {
+        const b = birds[i];
+        b.x += b.speed;
+        if (b.speed > 0 && b.x > w + 40) b.x = -40;
+        if (b.speed < 0 && b.x < -40) b.x = w + 40;
+        const flyY = b.y + Math.sin(t * 0.0025 + b.wingPhase) * 5;
+        if (flyY > hz - 25) continue;
+
+        const flap = Math.sin(t * 0.014 + b.wingPhase) * 4 * b.scale;
+        const s = b.scale;
+
+        ctx.save();
+        ctx.translate(Math.round(b.x), Math.round(flyY));
+        ctx.strokeStyle = '#3b2f2f';
+        ctx.lineWidth = Math.max(2, Math.round(2.5 * s));
+        ctx.beginPath();
+        ctx.moveTo(-7 * s, flap);
+        ctx.lineTo(-2 * s, -2 * s);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(2 * s, -2 * s);
+        ctx.lineTo(7 * s, flap);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawFlowers(time) {
+      const t = time || 0;
+      for (let i = 0; i < flowers.length; i++) {
+        const f = flowers[i];
+        const sway = Math.sin(t * 0.003 + f.phase) * 1.5;
+        const fx = Math.round(f.x + sway);
+        const fy = Math.round(f.y);
+
+        // 小草莖
+        ctx.fillStyle = '#5ca942';
+        ctx.fillRect(fx - 1, fy, 2, 6);
+
+        // 花瓣（十字像素花）
+        ctx.fillStyle = f.petal;
+        ctx.fillRect(fx - 4, fy - 2, 3, 3);
+        ctx.fillRect(fx + 2, fy - 2, 3, 3);
+        ctx.fillRect(fx - 1, fy - 5, 3, 3);
+        ctx.fillRect(fx - 1, fy + 1, 3, 3);
+
+        // 花蕊
+        ctx.fillStyle = f.center;
+        ctx.fillRect(fx - 1, fy - 2, 3, 3);
+      }
+    }
+
+    function draw(time) {
+      const t = time || 0;
+      const hz = h * 0.56;
+
+      // 天空漸層
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, hz);
+      skyGrad.addColorStop(0, '#7cc6fe');
+      skyGrad.addColorStop(1, '#bce6ff');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, hz);
+
+      // 彩虹與雲朵
+      drawPrettyRainbow(hz);
+
+      // 天空小鳥
+      drawBirds(t);
+
+      // 草地
+      ctx.fillStyle = '#8ad164';
+      ctx.fillRect(0, hz, w, h - hz);
+      ctx.fillStyle = '#79c254';
+      ctx.fillRect(0, hz, w, 6);
+
+      // 草地小花
+      drawFlowers(t);
+
+      if (corn) {
+        ctx.fillStyle = '#f1c40f';
+        ctx.fillRect(corn.x - 7, corn.y - 4, 14, 8);
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(corn.x - 11, corn.y - 2, 5, 4);
+        tx = corn.x - dir * 18;
+        ty = corn.y;
+        if (Math.hypot(tx - x, ty - y) > 14) {
+          state = 'run';
+        } else {
+          corn = null;
+          state = 'shake';
+          timer = 140;
+          playBell(1560);
+          addHearts(x, y - 30, 5);
+        }
+      }
+
+      if (state === 'run') {
+        const dx = tx - x;
+        const dy = ty - y;
+        const dist = Math.hypot(dx, dy);
+        if (Math.abs(dx) > 1) dir = dx >= 0 ? 1 : -1;
+        if (dist > 6) {
+          x += (dx / dist) * 2.1;
+          y += (dy / dist) * 2.1;
+          frameTick++;
+          if (frameTick >= 8) {
+            walkIdx = (walkIdx + 1) % WALK_COLS.length;
+            frameTick = 0;
+          }
+        } else {
+          state = Math.random() < 0.5 ? 'idle' : 'shake';
+          timer = 120;
+        }
+      } else {
+        timer--;
+        if (timer <= 0) {
+          pickSpot();
+          state = 'run';
+          frameTick = 0;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir, 1);
+
+      if (img) {
+        const sw = img.width / COLS;
+        const sh = img.height / ROWS;
+        let col = 0;
+        let row = 0;
+        if (state === 'run') { col = WALK_COLS[walkIdx]; row = 0; }
+        else if (state === 'roll') { col = 3; row = 1; }
+        else if (state === 'shake') { col = 4; row = 1; }
+
+        const dh = Math.min(w, h) * 0.24;
+        const dw = dh * (sw / sh);
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.drawImage(img, col * sw, row * sh, sw, sh, -dw / 2, -dh * 0.85, dw, dh);
+      } else {
+        ctx.fillStyle = '#1e1e1e';
+        ctx.fillRect(-18, -26, 36, 22);
+        ctx.fillRect(6, -40, 20, 18);
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(4, -24, 18, 5);
+      }
+      ctx.restore();
+
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const ht = hearts[i];
+        ht.x += ht.vx;
+        ht.y += ht.vy;
+        ht.life -= 0.015;
+        if (ht.life <= 0) { hearts.splice(i, 1); continue; }
+        ctx.fillStyle = '#ff6675';
+        ctx.fillRect(ht.x - 4, ht.y - 4, 8, 8);
+      }
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+
+    canvas.addEventListener('pointerdown', function(e) {
+      const px = e.clientX;
+      const py = e.clientY;
+      if (Math.hypot(px - x, py - (y - 25)) < 55) {
+        state = 'shake';
+        timer = 120;
+        playBell(1580);
+        addHearts(x, y - 35, 5);
+        return;
+      }
+      tx = px;
+      ty = Math.max(h * 0.56 + 15, Math.min(h - 60, py));
+      corn = null;
+      state = 'run';
+      playBell(1240);
+    });
+
+    document.getElementById('btnCorn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      corn = { x: 80 + Math.random() * Math.max(80, w - 160), y: h * 0.6 + Math.random() * Math.max(30, h * 0.25) };
+      playBell(1380);
+    });
+
+    document.getElementById('btnRoll').addEventListener('click', function(e) {
+      e.stopPropagation();
+      corn = null;
+      state = 'roll';
+      timer = 150;
+      playBell(1560);
+      addHearts(x, y - 30, 5);
+    });
+
+    document.getElementById('btnSniff').addEventListener('click', function(e) {
+      e.stopPropagation();
+      corn = null;
+      state = 'shake';
+      timer = 130;
+      playBell(1320);
+    });
+
+    const noteModal = document.getElementById('noteModal');
+    const noteInput = document.getElementById('noteInput');
+    const savedNotesList = document.getElementById('savedNotesList');
+    const floatingWhisper = document.getElementById('floatingWhisper');
+
+    function renderNotes() {
+      let notes = [];
+      try { notes = JSON.parse(localStorage.getItem('sunshine_notes_v2') || '[]'); } catch (e) {}
+      if (notes.length) {
+        savedNotesList.innerHTML = notes.map(function(n) {
+          return '<div class="saved-note-item">' + n.text.replace(/</g, '&lt;') + '<div class="saved-note-date">' + n.date + '</div></div>';
+        }).join('');
+        floatingWhisper.textContent = '💌 「' + notes[0].text + '」';
+        floatingWhisper.classList.add('show');
+      }
+    }
+
+    document.getElementById('btnNote').addEventListener('click', function(e) {
+      e.stopPropagation();
+      renderNotes();
+      noteModal.classList.add('open');
+    });
+    document.getElementById('closeModal').addEventListener('click', function() { noteModal.classList.remove('open'); });
+    document.getElementById('saveNote').addEventListener('click', function() {
+      const text = noteInput.value.trim();
+      if (!text) return;
+      let notes = [];
+      try { notes = JSON.parse(localStorage.getItem('sunshine_notes_v2') || '[]'); } catch (e) {}
+      const d = new Date();
+      notes.unshift({ text: text, date: (d.getMonth() + 1) + '/' + d.getDate() });
+      try { localStorage.setItem('sunshine_notes_v2', JSON.stringify(notes.slice(0, 30))); } catch (e) {}
+      noteInput.value = '';
+      renderNotes();
+      noteModal.classList.remove('open');
+      addHearts(x, y - 30, 6);
+      playBell(1520);
+    });
+    renderNotes();
+  </script>
+</body>
+</html>
