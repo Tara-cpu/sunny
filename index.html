@@ -167,7 +167,7 @@
 
     let img = null;
     try {
-      const cached = localStorage.getItem('sunshine_5x2_img');
+      const cached = localStorage.getItem('2.png');
       if (cached) {
         const i = new Image();
         i.onload = function() { img = i; };
@@ -183,7 +183,7 @@
         const i = new Image();
         i.onload = function() {
           img = i;
-          try { localStorage.setItem('sunshine_5x2_img', ev.target.result); } catch (err) {}
+          try { localStorage.setItem('2.png', ev.target.result); } catch (err) {}
         };
         i.src = ev.target.result;
       };
