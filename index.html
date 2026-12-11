@@ -128,6 +128,7 @@
     const COLS = 5;
     const ROWS = 2;
     const WALK_COLS = [1, 2, 3, 4];
+    const DEFAULT_SPRITE_SRC = './2.png';
 
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
@@ -166,14 +167,20 @@
     ctx.imageSmoothingEnabled = false;
 
     let img = null;
-    try {
-      const cached = localStorage.getItem('2.png');
-      if (cached) {
-        const i = new Image();
-        i.onload = function() { img = i; };
-        i.src = cached;
-      }
-    } catch (e) {}
+
+    function loadDefaultSprite() {
+      try { localStorage.removeItem('sunshine_5x2_img'); } catch (e) {}
+      const i = new Image();
+      i.onload = function() {
+        img = i;
+        document.getElementById('hintText').textContent = '點點草地叫牠跑過來，或輕輕摸摸牠';
+      };
+      i.onerror = function() {
+        document.getElementById('hintText').textContent = '找不到 2.png，可點右上角「換圖」選取圖片';
+      };
+      i.src = DEFAULT_SPRITE_SRC;
+    }
+    loadDefaultSprite();
 
     document.getElementById('pick').addEventListener('change', function(e) {
       const f = e.target.files[0];
@@ -183,7 +190,7 @@
         const i = new Image();
         i.onload = function() {
           img = i;
-          try { localStorage.setItem('2.png', ev.target.result); } catch (err) {}
+          document.getElementById('hintText').textContent = '點點草地叫牠跑過來，或輕輕摸摸牠';
         };
         i.src = ev.target.result;
       };
@@ -283,7 +290,6 @@
       }
       ctx.restore();
 
-      // 彩虹兩端接在蓬鬆雲朵上
       drawPuffyCloud(w * 0.5 - Math.max(30, w * 0.41), hz - 4, Math.max(24, w * 0.055));
       drawPuffyCloud(w * 0.5 + Math.max(30, w * 0.41), hz - 4, Math.max(24, w * 0.055));
     }
@@ -325,18 +331,15 @@
         const fx = Math.round(f.x + sway);
         const fy = Math.round(f.y);
 
-        // 小草莖
         ctx.fillStyle = '#5ca942';
         ctx.fillRect(fx - 1, fy, 2, 6);
 
-        // 花瓣（十字像素花）
         ctx.fillStyle = f.petal;
         ctx.fillRect(fx - 4, fy - 2, 3, 3);
         ctx.fillRect(fx + 2, fy - 2, 3, 3);
         ctx.fillRect(fx - 1, fy - 5, 3, 3);
         ctx.fillRect(fx - 1, fy + 1, 3, 3);
 
-        // 花蕊
         ctx.fillStyle = f.center;
         ctx.fillRect(fx - 1, fy - 2, 3, 3);
       }
@@ -346,26 +349,20 @@
       const t = time || 0;
       const hz = h * 0.56;
 
-      // 天空漸層
       const skyGrad = ctx.createLinearGradient(0, 0, 0, hz);
       skyGrad.addColorStop(0, '#7cc6fe');
       skyGrad.addColorStop(1, '#bce6ff');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, hz);
 
-      // 彩虹與雲朵
       drawPrettyRainbow(hz);
-
-      // 天空小鳥
       drawBirds(t);
 
-      // 草地
       ctx.fillStyle = '#8ad164';
       ctx.fillRect(0, hz, w, h - hz);
       ctx.fillStyle = '#79c254';
       ctx.fillRect(0, hz, w, 6);
 
-      // 草地小花
       drawFlowers(t);
 
       if (corn) {
